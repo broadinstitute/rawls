@@ -61,7 +61,7 @@ object Dependencies {
 
   val scalaLogging: ModuleID =    "com.typesafe.scala-logging"    %% "scala-logging"        % "3.9.6"
   val jodaTime: ModuleID =        "joda-time"                     % "joda-time"             % "2.14.0"
-  val typesafeConfig: ModuleID =  "com.typesafe"                  % "config"                % "1.4.5"
+  val typesafeConfig: ModuleID =  "com.typesafe"                  % "config"                % "1.4.10"
   val sentryLogback: ModuleID =   "io.sentry"                     % "sentry-logback"        % "8.63.0"
   val webjarsLocator: ModuleID =  "org.webjars"                   % "webjars-locator"       % "0.52"
   val cats: ModuleID =            "org.typelevel"                 %% "cats-core"                 % "2.13.0"
