@@ -74,11 +74,12 @@ class WorkspaceExpressionEvaluator(dataAccess: DataAccess, workspace: Workspace)
 
   private def toAttributeValues(attributes: Seq[Attribute]): Try[Iterable[AttributeValue]] =
     Try(attributes.collect {
-      case AttributeNull                => Seq.empty
-      case AttributeValueEmptyList      => Seq.empty
-      case av: AttributeValue           => Seq(av)
-      case avl: AttributeValueList      => avl.list
-      case _: AttributeEntityReference  => throw new RawlsException("Attribute expression returned a reference to an entity.")
+      case AttributeNull               => Seq.empty
+      case AttributeValueEmptyList     => Seq.empty
+      case av: AttributeValue          => Seq(av)
+      case avl: AttributeValueList     => avl.list
+      case _: AttributeEntityReference =>
+        throw new RawlsException("Attribute expression returned a reference to an entity.")
       case _: AttributeEntityReferenceList =>
         throw new RawlsException("Attribute expression returned a list of entities.")
       case AttributeEntityReferenceEmptyList =>
