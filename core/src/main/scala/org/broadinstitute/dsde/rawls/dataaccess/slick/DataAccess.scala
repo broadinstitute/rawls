@@ -1,6 +1,5 @@
 package org.broadinstitute.dsde.rawls.dataaccess.slick
 
-import org.broadinstitute.dsde.rawls.entities.local.LocalEntityExpressionQueries
 import slick.jdbc.JdbcProfile
 
 import javax.naming.NameNotFoundException
@@ -19,9 +18,7 @@ trait DataAccess
     with SubmissionComponent
     with WorkflowComponent
     with WorkflowActualCostComponent
-    with ExprEvalComponent
     with WorkspaceRequesterPaysComponent
-    with LocalEntityExpressionQueries
     with CloneWorkspaceFileTransferComponent
     with WorkspaceFeatureFlagComponent
     with WorkspaceManagerResourceMonitorRecordComponent
@@ -64,7 +61,6 @@ trait DataAccess
       TableQuery[RawlsBillingProjectTable].delete andThen
       TableQuery[PendingBucketDeletionTable].delete andThen
       TableQuery[WorkspaceAttributeTempTable].delete andThen
-      TableQuery[ExprEvalScratch].delete andThen
       sql"delete from ATTRIBUTE_CORRECTIONS".asUpdate andThen
       sql"delete from ENTITY_CORRECTIONS".asUpdate
 

@@ -61,7 +61,7 @@ class CaseSensitivitySpec
   // exemplar data used in multiple tests
   // ===================================================================================================================
 
-  val exemplarTypes: Set[ShardId] = Set("cat", "Cat", "CAT", "dog", "rat")
+  val exemplarTypes: Set[String] = Set("cat", "Cat", "CAT", "dog", "rat")
   val testWorkspace = new EmptyWorkspace
   val fooAttribute: AttributeName = AttributeName.withDefaultNS("foo")
 

@@ -244,7 +244,7 @@ object InputExpressionReassembler {
           visitor.visit(parsedTree)
         }
 
-        /* In SlickExpressionEvaluator, for attribute references that evaluate to AttributeValueList type, the elements inside the list are extracted and returned.
+        /* In WorkspaceExpressionEvaluator (and CompactExpressionEvaluator), for attribute references that evaluate to AttributeValueList type, the elements inside the list are extracted and returned.
          As a result, for attributes that contain only 1 element, we can no longer identify whether the original value was a list or a single AttributeValue.
          Because of this type erasure, when we are reconstructing object type inputs, List/Array with single element get incorrectly reconstructed as single AttributeValue,
          which leads to Cromwell failing while processing inputs (https://broadworkbench.atlassian.net/browse/BW-678).

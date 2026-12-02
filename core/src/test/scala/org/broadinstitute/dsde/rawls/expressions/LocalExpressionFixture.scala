@@ -10,7 +10,6 @@ trait LocalExpressionFixture {
     "workspace.with-dash",
     "workspace.library:cohort",
     "workspace.arbitrary:whatever",
-    "workspace.yes.we.can",
     // compact-printed JSON
     """"a string literal"""",
     "9000",
@@ -52,7 +51,10 @@ trait LocalExpressionFixture {
     "gs://buckets-arent-expressions/nope",
     "*",
     """["foo","bar", notValid]""",
-    """{"city": Boston}"""
+    """{"city": Boston}""",
+    // these parse, but lookups through a workspace attribute are rejected
+    "workspace.yes.we.can",
+    """{"more":{"elaborate":workspace.ref.attribute}}"""
   )
 
   val unparseableInputExpressionsWithNoRoot: Seq[String] =
