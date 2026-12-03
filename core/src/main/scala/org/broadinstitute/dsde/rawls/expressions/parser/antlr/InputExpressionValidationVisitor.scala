@@ -1,9 +1,18 @@
 package org.broadinstitute.dsde.rawls.expressions.parser.antlr
 
 import org.broadinstitute.dsde.rawls.RawlsException
-import org.broadinstitute.dsde.rawls.expressions.parser.antlr.TerraExpressionParser.EntityLookupContext
+import org.broadinstitute.dsde.rawls.expressions.parser.antlr.TerraExpressionParser.{
+  EntityLookupContext,
+  WorkspaceEntityLookupContext
+}
 
 import scala.util.{Failure, Success, Try}
+
+object InputExpressionValidationVisitor {
+  val workspaceEntityLookupNotSupportedMessage: String =
+    "Input expressions that look up an attribute through a workspace attribute (workspace.<reference>.<attribute>) " +
+      "are not supported. Reference a workspace attribute directly with workspace.<attribute>."
+}
 
 class InputExpressionValidationVisitor(allowRootEntity: Boolean) extends TerraExpressionBaseVisitor[Try[Unit]] {
 
@@ -24,4 +33,8 @@ class InputExpressionValidationVisitor(allowRootEntity: Boolean) extends TerraEx
         )
       )
     }
+
+  // workspace.<reference>.<attribute> lookups are never allowed
+  override def visitWorkspaceEntityLookup(ctx: WorkspaceEntityLookupContext): Try[Unit] =
+    Failure(new RawlsException(InputExpressionValidationVisitor.workspaceEntityLookupNotSupportedMessage))
 }

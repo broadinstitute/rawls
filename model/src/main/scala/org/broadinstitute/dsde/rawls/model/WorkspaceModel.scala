@@ -47,7 +47,7 @@ import scala.util.Try
 import scala.jdk.CollectionConverters._
 
 object Attributable {
-  // if updating these, also update their use in SlickExpressionParsing
+  // if updating these, also update their use in the expression evaluators (WorkspaceExpressionEvaluator, CompactExpressionEvaluator)
   val entityIdAttributeSuffix = "_id"
   val workspaceEntityType = "workspace"
   val workspaceIdAttribute: String = workspaceEntityType + entityIdAttributeSuffix

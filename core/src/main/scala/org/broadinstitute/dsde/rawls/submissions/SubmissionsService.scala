@@ -21,7 +21,7 @@ import org.broadinstitute.dsde.rawls.dataaccess.{
 import org.broadinstitute.dsde.rawls.entities.base.ExpressionEvaluationSupport.LookupExpression
 import org.broadinstitute.dsde.rawls.entities.{EntityManager, EntityRequestArguments, EntityService}
 import org.broadinstitute.dsde.rawls.entities.base.{EntityProvider, ExpressionEvaluationContext}
-import org.broadinstitute.dsde.rawls.expressions.ExpressionEvaluator
+import org.broadinstitute.dsde.rawls.expressions.WorkspaceExpressionEvaluator
 import org.broadinstitute.dsde.rawls.jobexec.MethodConfigResolver
 import org.broadinstitute.dsde.rawls.jobexec.MethodConfigResolver.GatherInputsResult
 import org.broadinstitute.dsde.rawls.methods.MethodConfigurationUtils
@@ -927,17 +927,16 @@ class SubmissionsService(
                                            gatherInputResults: GatherInputsResult
   ): Future[Map[LookupExpression, Try[Iterable[AttributeValue]]]] =
     dataSource.inTransaction { dataAccess =>
-      ExpressionEvaluator.withNewExpressionEvaluator(dataAccess, None) { expressionEvaluator =>
-        val expressionQueries = gatherInputResults.processableInputs.map { input =>
-          expressionEvaluator.evalWorkspaceExpressionsOnly(workspace, input.expression)
-        }
+      val expressionEvaluator = new WorkspaceExpressionEvaluator(dataAccess, workspace)
+      val expressionQueries = gatherInputResults.processableInputs.map { input =>
+        expressionEvaluator.evalWorkspaceExpressions(input.expression)
+      }
 
-        // reduce(_ ++ _) collapses the series of maps into a single map
-        // duplicate map keys are dropped but that is ok as the values should be duplicate
-        DBIO.sequence(expressionQueries.toSeq).map {
-          case Seq()   => Map.empty[LookupExpression, Try[Iterable[AttributeValue]]]
-          case results => results.reduce(_ ++ _)
-        }
+      // reduce(_ ++ _) collapses the series of maps into a single map
+      // duplicate map keys are dropped but that is ok as the values should be duplicate
+      DBIO.sequence(expressionQueries.toSeq).map {
+        case Seq()   => Map.empty[LookupExpression, Try[Iterable[AttributeValue]]]
+        case results => results.reduce(_ ++ _)
       }
     }
 

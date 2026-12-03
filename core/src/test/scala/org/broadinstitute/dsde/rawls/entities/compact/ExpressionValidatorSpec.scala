@@ -4,7 +4,9 @@ import cromwell.client.model.ValueType.TypeNameEnum
 import cromwell.client.model.{ToolInputParameter, ValueType}
 import org.broadinstitute.dsde.rawls.dataaccess.slick.TestDriverComponent
 import org.broadinstitute.dsde.rawls.entities.base.ExpressionValidator
+import akka.http.scaladsl.model.StatusCodes
 import org.broadinstitute.dsde.rawls.expressions.LocalExpressionFixture
+import org.broadinstitute.dsde.rawls.expressions.parser.antlr.InputExpressionValidationVisitor
 import org.broadinstitute.dsde.rawls.jobexec.MethodConfigResolver.{GatherInputsResult, MethodInput}
 import org.broadinstitute.dsde.rawls.model.{AgoraMethod, Attributable, AttributeString, MethodConfiguration}
 import org.broadinstitute.dsde.rawls.{RawlsExceptionWithErrorReport, RawlsTestUtils}
@@ -212,6 +214,34 @@ class ExpressionValidatorSpec
   }
 
   private val defaultRootEntity: Option[String] = Option("Sample")
+
+  it should "reject input expressions that look up an attribute through a workspace attribute" in {
+    for {
+      rootEntity <- Seq(defaultRootEntity, None)
+      expression <- Seq(
+        "workspace.ref.attribute",
+        "workspace.ref.next.attribute",
+        "workspace.ref.library:attribute",
+        """{"bam": workspace.ref.bam}""",
+        """["foo", workspace.string, workspace.ref.bam]"""
+      )
+    } withClue(s"$expression with root entity $rootEntity") {
+      val result = expressionValidator.validateInputExpr(rootEntity)(expression)
+      result.failed.get.getMessage shouldBe InputExpressionValidationVisitor.workspaceEntityLookupNotSupportedMessage
+    }
+  }
+
+  it should "fail submission validation for an input that looks up an attribute through a workspace attribute" in {
+    val methodConfig = allValid.copy(inputs = Map("three_step.cgrep.pattern" -> AttributeString("workspace.ref.attr")),
+                                     outputs = Map.empty
+    )
+    val ex = intercept[RawlsExceptionWithErrorReport] {
+      expressionValidator.validateExpressionsForSubmission(methodConfig, toGatherInputs(methodConfig.inputs))
+    }
+    ex.errorReport.statusCode shouldBe Some(StatusCodes.BadRequest)
+    ex.errorReport.message shouldBe "Validation errors: Invalid inputs: three_step.cgrep.pattern -> " +
+      InputExpressionValidationVisitor.workspaceEntityLookupNotSupportedMessage
+  }
 
   it should "validate output expressions" in {
     assert(expressionValidator.validateOutputExpr(defaultRootEntity)(expression = "this.attribute").isSuccess,

@@ -35,21 +35,6 @@ trait AttributeRecord[OWNER_ID] {
 
 trait AttributeScratchRecord[OWNER_ID] extends AttributeRecord[OWNER_ID]
 
-case class EntityAttributeRecord(id: Long,
-                                 ownerId: Long, // entity id
-                                 namespace: String,
-                                 name: String,
-                                 valueString: Option[String],
-                                 valueNumber: Option[Double],
-                                 valueBoolean: Option[Boolean],
-                                 valueJson: Option[String],
-                                 valueEntityRef: Option[Long],
-                                 listIndex: Option[Int],
-                                 listLength: Option[Int],
-                                 deleted: Boolean,
-                                 deletedDate: Option[Timestamp]
-) extends AttributeRecord[Long]
-
 case class WorkspaceAttributeRecord(id: Long,
                                     ownerId: UUID, // workspace id
                                     namespace: String,
@@ -100,8 +85,6 @@ trait AttributeComponent {
 
   import driver.api._
 
-  type ShardId = String
-
   def isEntityRefRecord[T](rec: AttributeRecord[T]): Boolean = {
     val isEmptyRefListDummyRecord = rec.listLength.isDefined && rec.listLength.get == 0 && rec.valueNumber.isEmpty
     rec.valueEntityRef.isDefined || isEmptyRefListDummyRecord
@@ -129,24 +112,6 @@ trait AttributeComponent {
     tag: Tag,
     tableName: String
   ) extends AttributeTable[OWNER_ID, RECORD](tag, tableName)
-
-  class EntityAttributeTable(shard: ShardId)(tag: Tag)
-      extends AttributeTable[Long, EntityAttributeRecord](tag, s"ENTITY_ATTRIBUTE_$shard") {
-    def * = (id,
-             ownerId,
-             namespace,
-             name,
-             valueString,
-             valueNumber,
-             valueBoolean,
-             valueJson,
-             valueEntityRef,
-             listIndex,
-             listLength,
-             deleted,
-             deletedDate
-    ) <> (EntityAttributeRecord.tupled, EntityAttributeRecord.unapply)
-  }
 
   class WorkspaceAttributeTable(tag: Tag)
       extends AttributeTable[UUID, WorkspaceAttributeRecord](tag, "WORKSPACE_ATTRIBUTE") {
@@ -202,32 +167,6 @@ trait AttributeComponent {
     ) <> (WorkspaceAttributeTempRecord.tupled, WorkspaceAttributeTempRecord.unapply)
   }
 
-  def determineShard(workspaceId: UUID): ShardId = {
-    /* Sharded workspaces use a shard identifier such as "04_07", which translates into
-        tables named ENTITY_ATTRIBUTE_04_07.
-     */
-    val shardSize = 4 // range of characters in a shard, e.g. 4 = "00-03"
-
-    // see the liquibase changeset "20210923_sharded_entity_tables.xml" for expected shard identifier values
-    val idString = workspaceId.toString.take(2).toCharArray
-    val firstChar = idString(0) // first char of workspaceid
-    val secondInt = Integer.parseInt(idString(1).toString, 16) // second character of workspaceId, as integer 0-15
-
-    val lower = Math.floor(secondInt / shardSize) * shardSize
-    val upper = lower + shardSize - 1
-
-    s"$firstChar${lower.toLong.toHexString}_$firstChar${upper.toLong.toHexString}"
-  }
-
-  class EntityAttributeShardQuery(shard: ShardId)
-      extends AttributeQuery[Long, EntityAttributeRecord, EntityAttributeTable](new EntityAttributeTable(shard)(_),
-                                                                                EntityAttributeRecord
-      )
-  def entityAttributeShardQuery(workspaceId: UUID): EntityAttributeShardQuery =
-    new EntityAttributeShardQuery(determineShard(workspaceId))
-  def entityAttributeShardQuery(workspace: Workspace): EntityAttributeShardQuery =
-    entityAttributeShardQuery(workspace.workspaceIdAsUUID)
-
   protected object workspaceAttributeQuery
       extends AttributeQuery[UUID, WorkspaceAttributeRecord, WorkspaceAttributeTable](new WorkspaceAttributeTable(_),
                                                                                       WorkspaceAttributeRecord
@@ -236,6 +175,19 @@ trait AttributeComponent {
       extends AttributeQuery[Long, SubmissionAttributeRecord, SubmissionAttributeTable](new SubmissionAttributeTable(_),
                                                                                         SubmissionAttributeRecord
       )
+
+  // the value of one of a workspace's attributes, or None if the workspace does not have it. Referenced entities are
+  // not joined, so a reference attribute's value is AttributeNull.
+  def getWorkspaceAttribute(workspaceId: UUID, attrName: AttributeName): ReadAction[Option[Attribute]] =
+    workspaceAttributeQuery
+      .filter(rec => rec.ownerId === workspaceId && rec.name === attrName.name && rec.namespace === attrName.namespace)
+      .result
+      .map { recs =>
+        workspaceAttributeQuery
+          .unmarshalAttributes(recs.map(rec => ((rec.ownerId, rec), None)))
+          .get(workspaceId)
+          .map(_.getOrElse(attrName, AttributeNull))
+      }
 
   // noinspection TypeAnnotation
   abstract protected class AttributeScratchQuery[OWNER_ID: TypeTag,
