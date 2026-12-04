@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog logicalFilePath="dummy" xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+    <!--
+        Drop the schema objects left over from the legacy entity-attribute storage. Quicksilver stores entity
+        attributes as JSON in ENTITY.attributes. The ENTITY_ATTRIBUTE_xx_xx shard tables were emptied by
+        20251023_truncate_entity_attributes, and the last code that used these objects was deleted in
+        #3588 and #3594.
+     -->
+
+    <!--
+        Each shard table has two foreign keys to ENTITY, so DROP TABLE must take a metadata lock on ENTITY.
+        It waits for any open transaction that has touched ENTITY, and while it waits, every new query on ENTITY
+        queues behind it. MySQL's default lock_wait_timeout is one year, so cap the wait: if a long transaction
+        is open on ENTITY, this changeset fails, Rawls startup fails, and the next startup retries it instead of
+        stalling all entity access. DDL commits implicitly, so tables dropped before a timeout stay dropped, and
+        IF EXISTS lets the retry continue where it stopped.
+     -->
+    <changeSet logicalFilePath="dummy" author="davidan" id="drop_attribute_shards">
+        <sql>
+            SET SESSION lock_wait_timeout = 10;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_00_03;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_04_07;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_08_0b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_0c_0f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_10_13;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_14_17;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_18_1b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_1c_1f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_20_23;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_24_27;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_28_2b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_2c_2f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_30_33;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_34_37;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_38_3b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_3c_3f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_40_43;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_44_47;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_48_4b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_4c_4f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_50_53;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_54_57;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_58_5b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_5c_5f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_60_63;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_64_67;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_68_6b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_6c_6f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_70_73;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_74_77;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_78_7b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_7c_7f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_80_83;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_84_87;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_88_8b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_8c_8f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_90_93;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_94_97;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_98_9b;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_9c_9f;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_a0_a3;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_a4_a7;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_a8_ab;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_ac_af;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_b0_b3;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_b4_b7;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_b8_bb;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_bc_bf;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_c0_c3;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_c4_c7;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_c8_cb;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_cc_cf;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_d0_d3;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_d4_d7;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_d8_db;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_dc_df;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_e0_e3;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_e4_e7;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_e8_eb;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_ec_ef;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_f0_f3;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_f4_f7;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_f8_fb;
+            DROP TABLE IF EXISTS ENTITY_ATTRIBUTE_fc_ff;
+            SET SESSION lock_wait_timeout = DEFAULT;
+        </sql>
+    </changeSet>
+
+    <!-- scratch table for the removed workspace.<reference>.<attribute> evaluator; it has no foreign keys -->
+    <changeSet logicalFilePath="dummy" author="davidan" id="drop_expreval_scratch">
+        <sql>DROP TABLE IF EXISTS EXPREVAL_SCRATCH;</sql>
+    </changeSet>
+
+    <!--
+        Routines that only operate on the shard tables or ENTITY_ATTRIBUTE_TEMP. The shard-migration routines
+        date from 2021 and may already be missing from some databases, so use IF EXISTS rather than
+        <dropProcedure />. createWorkspaceAttributeTempTable and dropWorkspaceAttributeTempTable are still used
+        and are kept.
+     -->
+    <changeSet logicalFilePath="dummy" author="davidan" id="drop_entity_attribute_routines">
+        <sql>
+            DROP PROCEDURE IF EXISTS createEntityAttributeTempTable;
+            DROP PROCEDURE IF EXISTS dropEntityAttributeTempTable;
+            DROP PROCEDURE IF EXISTS createEntityAttributeShard;
+            DROP PROCEDURE IF EXISTS copyRowsToAttributeShard;
+            DROP PROCEDURE IF EXISTS populateShardAndMarkAsSharded;
+            DROP PROCEDURE IF EXISTS setWorkspacesAsSharded;
+            DROP PROCEDURE IF EXISTS alterAttributeCollation;
+            DROP PROCEDURE IF EXISTS revertAttributeCollation;
+            DROP FUNCTION IF EXISTS shardIdentifier;
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
